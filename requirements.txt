@@ -1,0 +1,29 @@
+# Job Scraper — Python dependencies
+# Install with: pip install -r requirements.txt   (run from the repo root)
+#
+# SECURITY: versions are pinned to a compatible-release range (~=) so a
+# compromised future MAJOR/MINOR release is not pulled in automatically.
+# For stronger supply-chain protection, generate a fully hash-pinned lockfile
+# and install from it instead, e.g.:
+#   uv pip compile requirements.txt -o requirements.lock --generate-hashes
+#   uv pip sync requirements.lock
+# and commit the .lock file.
+
+# HTTP
+httpx~=0.27.0
+
+# HTML parsing (LinkedIn guest API returns HTML fragments)
+beautifulsoup4~=4.12
+lxml~=5.0
+
+# Environment variables (secrets)
+python-dotenv~=1.0
+
+# YAML config file (config.yaml)
+PyYAML~=6.0
+
+# HTML → Markdown conversion for job descriptions
+markdownify~=0.13
+
+# NOTE: hiring.cafe needs no browser and no account. The fetcher parses the
+# public server-rendered search page over plain HTTPS (httpx). 

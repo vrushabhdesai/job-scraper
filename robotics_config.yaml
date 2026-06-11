@@ -1,0 +1,97 @@
+# ============================================================================
+# Job Scraper — robotics / embedded / computer-vision profile
+# ============================================================================
+# Tailored to a C/C++ systems-software, embedded-firmware, real-time-controls,
+# computer-vision and robotics (ROS2, perception) background.
+#
+# Run it with:
+#     python -m job_scraper --config robotics_config.yaml
+#
+# Output is named per config, e.g.
+#     output/reports/report_robotics_config_<run_id>.html
+#     output/logs/run_robotics_config_<run_id>.log
+#     output/last_run_robotics_config.json
+# ============================================================================
+
+sources:
+  - linkedin
+  - hiringcafe
+  - adzuna
+
+# Broad search terms for the boards. title_keywords below trims the results.
+search_queries:
+  - Robotics Software Engineer
+  - Embedded Software Engineer
+  - Computer Vision Engineer
+  - C++ Software Engineer
+  - Perception Engineer
+  - Firmware Engineer
+  - System Software Engineer
+
+# Title relevance filter, applied to EVERY source. A job is kept only if its
+# title contains at least one of these substrings (case-insensitive).
+# "robotic" therefore also matches "Robotics", "Senior Robotics Engineer", etc.
+title_keywords:
+  - robotic
+  - embedded
+  - firmware
+  - computer vision
+  - machine vision
+  - vision engineer
+  - perception
+  - c++
+  - motion planning
+  - slam
+  - sensor fusion
+  - localization
+  - systems software
+
+# Only consider jobs posted within the last N days. Robotics roles are fewer than
+# generic SWE, so a wider window keeps the list useful.
+lookback_days: 14
+
+# How many days a seen job is remembered before it can resurface as "new".
+dedup_retention_days: 30
+
+# Cap on stored/forwarded description length.
+max_description_chars: 20000
+
+# Shared HTTP client settings.
+http:
+  timeout_seconds: 15
+
+linkedin:
+  # Boston is a major robotics hub and matches the home base. US remote and NYC
+  # widen the net. work_type filters workplace type: remote | hybrid | onsite |
+  # null (no filter).
+  locations:
+    - { location: "United States", work_type: remote }
+    - { location: "Boston, Massachusetts, United States", work_type: null }
+    - { location: "New York, New York, United States", work_type: null }
+  page_size: 25
+  max_pages: 5
+  inter_page_sleep_seconds: 2
+
+hiringcafe:
+  # 7+ years of experience, so target mid and senior roles.
+  seniority_levels:
+    - Mid Level
+    - Senior Level
+  # Robotics spans startups to large firms, so keep the bands wide.
+  company_size_ranges:
+    - [51, 200]
+    - [201, 500]
+    - [501, 1000]
+    - [1001, 2000]
+    - [2001, 5000]
+    - [5001, 10000]
+    - [10001, null]
+  location_keywords: []
+  # Empty uses the built-in default (Boston 50mi + US Remote + NYC 50mi).
+  locations: []
+
+adzuna:
+  country: us
+  where: ""
+  results_per_page: 50
+  max_pages: 4

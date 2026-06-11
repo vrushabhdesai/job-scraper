@@ -1,0 +1,17 @@
+# Normalise line endings so the repo behaves the same on Windows and Linux.
+# Text files are stored with LF in the repo and checked out native by default.
+* text=auto
+
+# Keep platform-native endings for the per-OS launcher scripts:
+#   .sh  must stay LF   (breaks under bash if it gets CRLF)
+#   .ps1 stays CRLF      (PowerShell convention on Windows)
+*.sh   text eol=lf
+*.ps1  text eol=crlf
+
+# Always treat these as text
+*.py    text
+*.md    text
+*.yaml  text
+*.yml   text
+*.toml  text
+*.txt   text

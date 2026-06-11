@@ -1,0 +1,115 @@
+# ============================================================================
+# Job Scraper — configuration
+# ============================================================================
+# This is the single place to tune what the scraper fetches. Edit it, then run:
+#
+#     python -m job_scraper
+#
+# Notes
+#   * Secrets (Adzuna API keys) do NOT go here — they live in .env. See
+#     .env.example.
+#   * Every key is optional. Anything you delete or comment out falls back to a
+#     built-in default, so a minimal file still works.
+#   * To point at a different file:  python -m job_scraper --config my.yaml
+# ============================================================================
+
+# Sources to fetch when --sources is not given on the command line.
+# Available: linkedin, hiringcafe, adzuna
+sources:
+  - linkedin
+  - hiringcafe
+  - adzuna
+
+# Search queries. Used by linkedin, hiringcafe and adzuna. Broad terms maximise
+# recall; title_keywords below filters the results precisely.
+search_queries:
+  - AI Engineer
+  - AI Architect
+  - AI Solutions
+  - Agentic AI
+  - Forward Deployed AI
+  - AI Product Manager
+
+# Title relevance filter, applied to EVERY source. A job is kept only if its
+# title contains at least one of these substrings (case-insensitive).
+# "ai engineer" therefore also matches "Senior AI Engineer", etc.
+title_keywords:
+  - ai engineer
+  - applied ai
+  - ai architect
+  - ai solutions
+  - agentic
+  - generative ai
+  - genai
+  - gen ai
+  - machine learning engineer
+  - ml engineer
+  - llm
+  - prompt engineer
+  - forward deployed
+  - ai product
+
+# Only consider jobs posted within the last N days. Use 1 for a daily run
+# (last 24h); larger if you run less often.
+lookback_days: 1
+
+# How many days a seen job is remembered before it can resurface as "new".
+dedup_retention_days: 30
+
+# SQLite dedup store. A relative path is resolved under the output/ dir. Leave
+# unset for the default (output/state.db).
+# db_path: state.db
+
+# Cap on stored/forwarded description length (bounds DB growth and the volume of
+# untrusted scraped text). Descriptions longer than this are truncated.
+max_description_chars: 20000
+
+# Shared HTTP client settings.
+http:
+  timeout_seconds: 15
+  # user_agent: "Mozilla/5.0 (...) Chrome/123.0.0.0 Safari/537.36"
+
+# ----------------------------------------------------------------------------
+# Per-source settings
+# ----------------------------------------------------------------------------
+
+linkedin:
+  # Locations to search. work_type filters the listing's workplace type:
+  #   remote | hybrid | onsite | null (no filter).
+  locations:
+    - { location: "United States", work_type: remote }
+    - { location: "Boston, Massachusetts, United States", work_type: null }
+    - { location: "New York, New York, United States", work_type: null }
+  page_size: 25
+  max_pages: 5                 # ceiling = page_size * max_pages per query/location
+  inter_page_sleep_seconds: 2  # be polite; 1s started hitting 429 at page 5
+
+hiringcafe:
+  seniority_levels:
+    - Mid Level
+    - Senior Level
+  # Employee-count bands. Use null for "no upper bound".
+  company_size_ranges:
+    - [51, 200]
+    - [201, 500]
+    - [501, 1000]
+    - [1001, 2000]
+    - [2001, 5000]
+    - [5001, 10000]
+    - [10001, null]
+  # Optional client-side location post-filter. Empty = off (the server already
+  # filters by the locations below). e.g. [remote, boston, new york]
+  location_keywords: []
+  # ADVANCED: hiring.cafe geocoder location objects. Leave empty to use the
+  # built-in default (Boston 50mi + US Remote + NYC 50mi). To retarget, build a
+  # search on hiring.cafe and paste its searchState "locations" array here
+  # (JSON is valid YAML, so paste it verbatim).
+  locations: []
+
+adzuna:
+  # API keys come from .env (ADZUNA_APP_ID / ADZUNA_APP_KEY). Without them the
+  # adzuna source is skipped.
+  country: us                  # ISO code: us, gb, ca, au, ...
+  where: ""                    # optional location filter, e.g. "Boston"
+  results_per_page: 50         # API max is 50
+  max_pages: 4
