@@ -16,9 +16,6 @@ httpx~=0.27.0
 beautifulsoup4~=4.12
 lxml~=5.0
 
-# Environment variables (secrets)
-python-dotenv~=1.0
-
 # YAML config file (config.yaml)
 PyYAML~=6.0
 

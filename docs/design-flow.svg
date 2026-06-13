@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#4f46e5"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="560" fill="#ffffff"/>
+
+  <!-- Lanes -->
+  <rect x="20" y="52" width="360" height="488" rx="16" fill="#f8fafc" stroke="#e2e8f0"/>
+  <rect x="500" y="52" width="360" height="488" rx="16" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="200" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">SCRAPE&#160;&#160;·&#160;&#160;--silent-scrape&#160;&#160;(cron or manual)</text>
+  <text x="680" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">REVIEW&#160;&#160;·&#160;&#160;--dashboard&#160;&#160;(interactive)</text>
+
+  <!-- ===== SCRAPE LANE ===== -->
+  <!-- input -->
+  <rect x="135" y="76" width="130" height="38" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="200" y="94" text-anchor="middle" font-size="12" fill="#0f172a">config.yaml</text>
+  <text x="200" y="107" text-anchor="middle" font-size="9" fill="#64748b">every tunable; no secrets needed</text>
+
+  <line x1="200" y1="114" x2="200" y2="150" stroke="#64748b" marker-end="url(#arrow)"/>
+
+  <!-- pipeline -->
+  <rect x="110" y="152" width="180" height="44" rx="10" fill="#0f172a"/>
+  <text x="200" y="171" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">pipeline.py</text>
+  <text x="200" y="186" text-anchor="middle" font-size="9" fill="#cbd5e1">one run, all sources concurrent</text>
+
+  <line x1="170" y1="196" x2="135" y2="228" stroke="#64748b" marker-end="url(#arrow)"/>
+  <line x1="230" y1="196" x2="265" y2="228" stroke="#64748b" marker-end="url(#arrow)"/>
+
+  <!-- fetchers -->
+  <rect x="80" y="230" width="110" height="34" rx="17" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="135" y="251" text-anchor="middle" font-size="11" fill="#4338ca">linkedin</text>
+  <rect x="210" y="230" width="110" height="34" rx="17" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="265" y="251" text-anchor="middle" font-size="11" fill="#4338ca">hiring.cafe</text>
+  <text x="200" y="280" text-anchor="middle" font-size="9" fill="#64748b">FETCHERS registry — add a board with one line</text>
+
+  <line x1="135" y1="264" x2="170" y2="296" stroke="#64748b" marker-end="url(#arrow)"/>
+  <line x1="265" y1="264" x2="230" y2="296" stroke="#64748b" marker-end="url(#arrow)"/>
+
+  <!-- normalise + dedup -->
+  <rect x="80" y="298" width="240" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="200" y="318" text-anchor="middle" font-size="12" fill="#0f172a">uniform Job list, then dedup</text>
+  <text x="200" y="334" text-anchor="middle" font-size="9" fill="#64748b">sha1(title | company | city) — seen once, ever</text>
+
+  <!-- to db -->
+  <line x1="320" y1="322" x2="388" y2="322" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrowAccent)"/>
+  <text x="354" y="314" text-anchor="middle" font-size="9" fill="#4f46e5">insert batch</text>
+
+  <!-- outputs -->
+  <line x1="200" y1="346" x2="200" y2="396" stroke="#64748b" marker-end="url(#arrow)"/>
+  <text x="208" y="376" font-size="9" fill="#64748b">new jobs only</text>
+  <rect x="80" y="398" width="240" height="92" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="200" y="420" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">outputs / run</text>
+  <text x="200" y="440" text-anchor="middle" font-size="10" fill="#334155">report_&lt;config&gt;_&lt;run&gt;.html · latest.html</text>
+  <text x="200" y="456" text-anchor="middle" font-size="10" fill="#334155">last_run_&lt;config&gt;.json (feed)</text>
+  <text x="200" y="472" text-anchor="middle" font-size="10" fill="#334155">run_&lt;config&gt;_&lt;run&gt;.log</text>
+
+  <!-- ===== STATE DB (shared, centre) ===== -->
+  <path d="M 390 300 a 50 12 0 0 0 100 0 l 0 64 a 50 12 0 0 1 -100 0 z" fill="#ecfdf5" stroke="#059669"/>
+  <ellipse cx="440" cy="300" rx="50" ry="12" fill="#d1fae5" stroke="#059669"/>
+  <text x="440" y="334" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">state.db</text>
+  <text x="440" y="350" text-anchor="middle" font-size="8.5" fill="#047857">seen_jobs · tracking</text>
+  <text x="440" y="362" text-anchor="middle" font-size="8.5" fill="#047857">run_log · error_log</text>
+  <text x="440" y="404" text-anchor="middle" font-size="9" fill="#64748b" font-style="italic">the only thing the</text>
+  <text x="440" y="416" text-anchor="middle" font-size="9" fill="#64748b" font-style="italic">two modes share</text>
+
+  <!-- ===== REVIEW LANE ===== -->
+  <!-- browser -->
+  <rect x="560" y="80" width="240" height="74" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="680" y="102" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">browser — any browser</text>
+  <text x="680" y="120" text-anchor="middle" font-size="10" fill="#334155">Inbox · Applied · Later · Not interested</text>
+  <text x="680" y="138" text-anchor="middle" font-size="10" fill="#334155">mark: applied / not interested / later, + notes</text>
+
+  <!-- arrows browser <-> server -->
+  <line x1="620" y1="154" x2="620" y2="252" stroke="#64748b" marker-end="url(#arrow)"/>
+  <text x="612" y="206" text-anchor="end" font-size="9" fill="#64748b">GET /</text>
+  <line x1="740" y1="154" x2="740" y2="252" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrowAccent)"/>
+  <text x="748" y="200" font-size="9" fill="#4f46e5">POST /api/track</text>
+  <text x="748" y="212" font-size="9" fill="#4f46e5">(status + note)</text>
+
+  <!-- server -->
+  <rect x="560" y="254" width="240" height="78" rx="10" fill="#0f172a"/>
+  <text x="680" y="276" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">server.py</text>
+  <text x="680" y="293" text-anchor="middle" font-size="10" fill="#cbd5e1">127.0.0.1:8765 — loopback only</text>
+  <text x="680" y="309" text-anchor="middle" font-size="9" fill="#94a3b8">Host check · per-session write token</text>
+  <text x="680" y="322" text-anchor="middle" font-size="9" fill="#94a3b8">renders fresh from the DB on every request</text>
+
+  <!-- server <-> db -->
+  <line x1="560" y1="288" x2="492" y2="316" stroke="#64748b" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <text x="536" y="282" text-anchor="middle" font-size="9" fill="#64748b">read jobs + tracking</text>
+  <line x1="560" y1="316" x2="494" y2="338" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrowAccent)"/>
+  <text x="544" y="342" text-anchor="middle" font-size="9" fill="#4f46e5">write status</text>
+
+  <!-- result note -->
+  <rect x="560" y="398" width="240" height="92" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="680" y="422" text-anchor="middle" font-size="11" font-weight="600" fill="#312e81">why it works</text>
+  <text x="680" y="441" text-anchor="middle" font-size="9.5" fill="#3730a3">tracking lives in the database, not the browser:</text>
+  <text x="680" y="456" text-anchor="middle" font-size="9.5" fill="#3730a3">every render bakes statuses in, so anything</text>
+  <text x="680" y="471" text-anchor="middle" font-size="9.5" fill="#3730a3">marked once never returns to the Inbox —</text>
+  <text x="680" y="486" text-anchor="middle" font-size="9.5" fill="#3730a3">on any machine, in any browser, forever</text>
+</svg>

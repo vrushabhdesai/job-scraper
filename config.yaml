@@ -6,22 +6,19 @@
 #     python -m job_scraper
 #
 # Notes
-#   * Secrets (Adzuna API keys) do NOT go here — they live in .env. See
-#     .env.example.
 #   * Every key is optional. Anything you delete or comment out falls back to a
 #     built-in default, so a minimal file still works.
 #   * To point at a different file:  python -m job_scraper --config my.yaml
 # ============================================================================
 
 # Sources to fetch when --sources is not given on the command line.
-# Available: linkedin, hiringcafe, adzuna
+# Available: linkedin, hiringcafe
 sources:
   - linkedin
   - hiringcafe
-  - adzuna
 
-# Search queries. Used by linkedin, hiringcafe and adzuna. Broad terms maximise
-# recall; title_keywords below filters the results precisely.
+# Search queries, used by every source. Broad terms maximise recall;
+# title_keywords below filters the results precisely.
 search_queries:
   - AI Engineer
   - AI Architect
@@ -105,11 +102,3 @@ hiringcafe:
   # search on hiring.cafe and paste its searchState "locations" array here
   # (JSON is valid YAML, so paste it verbatim).
   locations: []
-
-adzuna:
-  # API keys come from .env (ADZUNA_APP_ID / ADZUNA_APP_KEY). Without them the
-  # adzuna source is skipped.
-  country: us                  # ISO code: us, gb, ca, au, ...
-  where: ""                    # optional location filter, e.g. "Boston"
-  results_per_page: 50         # API max is 50
-  max_pages: 4

@@ -3,14 +3,10 @@ LinkedIn work-type mapping."""
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from job_scraper.src.config import load_config
 
 
-# Adzuna credentials are always read from the environment; clear them so these
-# tests are deterministic regardless of the developer's shell.
-@mock.patch.dict("os.environ", {"ADZUNA_APP_ID": "", "ADZUNA_APP_KEY": ""}, clear=False)
 class LoadConfigTests(unittest.TestCase):
     def _load(self, yaml_text: str):
         with tempfile.TemporaryDirectory() as d:
@@ -20,9 +16,8 @@ class LoadConfigTests(unittest.TestCase):
 
     def test_missing_file_uses_defaults(self):
         cfg = load_config("/no/such/config.yaml")
-        self.assertEqual(cfg.sources, ["linkedin", "hiringcafe", "adzuna"])
+        self.assertEqual(cfg.sources, ["linkedin", "hiringcafe"])
         self.assertEqual(cfg.lookback_days, 14)
-        self.assertEqual(cfg.adzuna.app_id, "")
 
     def test_overrides_are_applied(self):
         cfg = self._load(

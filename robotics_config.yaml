@@ -16,7 +16,6 @@
 sources:
   - linkedin
   - hiringcafe
-  - adzuna
 
 # Broad search terms for the boards. title_keywords below trims the results.
 search_queries:
@@ -89,9 +88,3 @@ hiringcafe:
   location_keywords: []
   # Empty uses the built-in default (Boston 50mi + US Remote + NYC 50mi).
   locations: []
-
-adzuna:
-  country: us
-  where: ""
-  results_per_page: 50
-  max_pages: 4

@@ -1,9 +1,9 @@
 """
-Shared utilities: HTTP client factory, HTML→Markdown, date helpers, title filter.
+Shared utilities: HTTP client factory, HTML→Markdown, date helpers, title filter,
+salary formatting.
 """
 import httpx
 from datetime import datetime, timezone, timedelta
-from typing import Optional
 
 from markdownify import markdownify as _markdownify
 
@@ -48,14 +48,14 @@ def build_client(
 MAX_DESCRIPTION_CHARS = 20000
 
 
-def _clamp(text: Optional[str], max_chars: int = MAX_DESCRIPTION_CHARS) -> Optional[str]:
+def _clamp(text: str | None, max_chars: int = MAX_DESCRIPTION_CHARS) -> str | None:
     """Truncate overly long untrusted text to ``max_chars``."""
     if text and len(text) > max_chars:
         return text[:max_chars] + " …[truncated]"
     return text
 
 
-def html_to_md(html: Optional[str], max_chars: int = MAX_DESCRIPTION_CHARS) -> Optional[str]:
+def html_to_md(html: str | None, max_chars: int = MAX_DESCRIPTION_CHARS) -> str | None:
     """Convert HTML to Markdown. Returns None if result is empty."""
     if not html:
         return html
@@ -91,7 +91,7 @@ def iso_ts(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def parse_iso(s: Optional[str]) -> Optional[datetime]:
+def parse_iso(s: str | None) -> datetime | None:
     """Parse an ISO 8601 string to a UTC datetime.
 
     Handles:
@@ -119,7 +119,7 @@ def parse_iso(s: Optional[str]) -> Optional[datetime]:
         return None
 
 
-def is_within_days(date_str: Optional[str], days: int = 14) -> bool:
+def is_within_days(date_str: str | None, days: int = 14) -> bool:
     """Return True if date_str is within the last N days.
 
     Compared by CALENDAR DATE, not exact timestamp: job postings often carry a
@@ -151,7 +151,7 @@ def title_matches(title: str, function_title: str, keywords: list[str]) -> bool:
 
 def format_salary(
     min_value, max_value, symbol: str = "$", predicted: bool = False
-) -> Optional[str]:
+) -> str | None:
     """
     Format a pay range like ``$120k-$150k`` from raw min/max numbers.
 
@@ -159,7 +159,7 @@ def format_salary(
     pay data simply has ``salary = None``. Uses a plain hyphen for the range and
     appends ``(est)`` when the figure is a site estimate rather than employer-stated.
     """
-    def _one(v) -> Optional[str]:
+    def _one(v) -> str | None:
         try:
             n = float(v)
         except (TypeError, ValueError):

@@ -22,10 +22,9 @@ Search filters (locations / seniority / company size) come from the config:
 Config.hiringcafe. The default mirrors a saved search — Boston 50mi + US Remote +
 NYC 50mi; Mid/Senior; companies 501+.
 """
-import json as _json
+import json
 import logging
 import re
-from typing import Optional
 from urllib.parse import quote
 
 from ..config import Config
@@ -61,7 +60,7 @@ def _build_search_url(
         "dateFetchedPastNDays": lookback_days,
         "sortBy": "default",
     }
-    return SEARCH_PAGE + "?searchState=" + quote(_json.dumps(search_state))
+    return SEARCH_PAGE + "?searchState=" + quote(json.dumps(search_state))
 
 
 def _extract_jobs(html: str) -> list[dict]:
@@ -73,7 +72,7 @@ def _extract_jobs(html: str) -> list[dict]:
     Objects split across RSC stream chunks won't decode and are skipped (a small
     minority); the rest are recovered.
     """
-    dec = _json.JSONDecoder()
+    dec = json.JSONDecoder()
     out: list[dict] = []
     seen: set[str] = set()
     for m in _OBJ_ANCHOR.finditer(html):
@@ -169,7 +168,7 @@ async def fetch_hiringcafe(cfg: Config) -> list[Job]:
 _HC_CURRENCY_SYMBOL = {"USD": "$", "GBP": "£", "EUR": "€", "CAD": "$", "AUD": "$"}
 
 
-def _extract_hc_salary(v5: dict) -> Optional[str]:
+def _extract_hc_salary(v5: dict) -> str | None:
     """
     Best-effort pay extraction from hiring.cafe's processed job data.
 
@@ -187,7 +186,7 @@ def _extract_hc_salary(v5: dict) -> Optional[str]:
     return format_salary(lo, hi, symbol=_HC_CURRENCY_SYMBOL.get(currency, "$"))
 
 
-def _normalise(raw: dict, v5: dict, info: dict, fetched_at: str, max_chars: int) -> Optional[Job]:
+def _normalise(raw: dict, v5: dict, info: dict, fetched_at: str, max_chars: int) -> Job | None:
     job_id = raw.get("id") or ""
     title  = info.get("title") or ""
     if not job_id or not title:

@@ -19,7 +19,7 @@ title_keywords, lookback_days, HTTP settings) come from the Config object.
 """
 import asyncio
 import logging
-from typing import Optional
+import time
 
 from bs4 import BeautifulSoup
 
@@ -40,6 +40,10 @@ _TPR_BUCKETS = [(1, "r86400"), (7, "r604800"), (14, "r1209600"), (30, "r2592000"
 
 # Per-request Accept override (guest API returns HTML, not JSON)
 _HTML_HEADERS = {"Accept": "text/html, application/xhtml+xml, */*;q=0.9"}
+
+# After a 429, wait this long and retry once; a second 429 ends LinkedIn for
+# the run. Long on purpose: it is only ever paid when already rate-limited.
+_RATE_LIMIT_COOLDOWN_SECONDS = 60.0
 
 
 async def fetch_linkedin(cfg: Config) -> list[Job]:
@@ -62,9 +66,52 @@ async def fetch_linkedin(cfg: Config) -> list[Job]:
             tpr = code
             break
 
+    # Politeness pacing applies to EVERY request, including across query and
+    # location boundaries — short result sets must not turn into bursts (a
+    # burst of back-to-back page-0 requests is exactly what draws 429s).
+    last_request_at = 0.0
+    cooldown_used   = False
+    stop_all        = False
+
+    async def paced_get(params: dict):
+        """GET with global pacing. On 429: one long cooldown and retry; a
+        second 429 stops LinkedIn for this run (hammering extends the block).
+        Returns None when LinkedIn should be abandoned for this run."""
+        nonlocal last_request_at, cooldown_used, stop_all
+        for _attempt in (1, 2):
+            wait = sleep_seconds - (time.monotonic() - last_request_at)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            resp = await client.get(
+                BASE_URL + SEARCH_PATH, params=params, headers=_HTML_HEADERS,
+            )
+            last_request_at = time.monotonic()
+            if resp.status_code != 429:
+                resp.raise_for_status()
+                return resp
+            if cooldown_used:
+                break
+            cooldown_used = True
+            logger.warning(
+                "LinkedIn: rate-limited (429) — cooling down %.0fs, then one retry",
+                _RATE_LIMIT_COOLDOWN_SECONDS,
+            )
+            await asyncio.sleep(_RATE_LIMIT_COOLDOWN_SECONDS)
+        stop_all = True
+        logger.warning(
+            "LinkedIn: still rate-limited — stopping LinkedIn for this run, "
+            "keeping the %d jobs fetched so far. The next run starts fresh.",
+            len(jobs),
+        )
+        return None
+
     async with build_client(cfg.http.timeout_seconds, cfg.http.user_agent) as client:
         for query in queries:
+            if stop_all:
+                break
             for location, work_type in locations:
+                if stop_all:
+                    break
                 logger.info("LinkedIn: searching '%s' in '%s'", query, location)
                 start     = 0
                 date_stop = False
@@ -83,17 +130,14 @@ async def fetch_linkedin(cfg: Config) -> list[Job]:
                         params["f_WT"] = work_type
 
                     try:
-                        resp = await client.get(
-                            BASE_URL + SEARCH_PATH,
-                            params=params,
-                            headers=_HTML_HEADERS,
-                        )
-                        resp.raise_for_status()
+                        resp = await paced_get(params)
                     except Exception as e:
                         logger.error(
                             "LinkedIn page %d error for '%s' in '%s': %s",
                             page_num, query, location, e,
                         )
+                        break
+                    if resp is None:        # rate-limited out for this run
                         break
 
                     cards = _parse_cards(resp.text)
@@ -130,9 +174,18 @@ async def fetch_linkedin(cfg: Config) -> list[Job]:
                             query, location, start, skipped_title,
                         )
 
+                    # A short page means this result set is exhausted — skip the
+                    # sleep AND the guaranteed-empty next page. Saves a request
+                    # plus a politeness sleep on most query/location combos.
+                    if len(cards) < page_size:
+                        logger.info(
+                            "LinkedIn '%s' in '%s': short page (%d) at start=%d — done",
+                            query, location, len(cards), start,
+                        )
+                        break
+
+                    # No sleep here: paced_get() spaces the next request itself.
                     start += page_size
-                    if page_num < max_pages - 1 and not date_stop:
-                        await asyncio.sleep(sleep_seconds)
 
     logger.info("LinkedIn: collected %d jobs", len(jobs))
     return jobs
@@ -172,7 +225,7 @@ def _parse_cards(html: str) -> list[dict]:
     return cards
 
 
-def _normalise(raw: dict, fetched_at: str) -> Optional[Job]:
+def _normalise(raw: dict, fetched_at: str) -> Job | None:
     title   = raw.get("title", "")
     company = raw.get("company", "")
     if not title:

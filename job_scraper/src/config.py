@@ -7,11 +7,10 @@ and hands a single ``Config`` object to the pipeline and fetchers.
 
 Design rules
 ------------
-* **One source of truth.** Fetchers no longer read environment variables or carry
+* **One source of truth.** Fetchers do not read environment variables or carry
   their own constants — they read everything from the ``Config`` passed in.
-* **Secrets stay out of the config file.** Adzuna API credentials are read from the
-  environment (``ADZUNA_APP_ID`` / ``ADZUNA_APP_KEY``, loaded from ``.env``), never
-  from the committed ``config.yaml``.
+  (No current source needs credentials; if one ever does, read them from the
+  environment here, never from the committed ``config.yaml``.)
 * **The file is optional.** Every field has a default, so the scraper still runs if
   ``config.yaml`` is missing or only partially filled in — the file overrides only
   the keys it sets.
@@ -22,7 +21,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import yaml
 
@@ -103,7 +102,7 @@ class HttpConfig:
 @dataclass
 class LinkedInConfig:
     # Each entry is (location string, f_WT code or None).
-    locations: list[tuple[str, Optional[str]]] = field(default_factory=lambda: [
+    locations: list[tuple[str, str | None]] = field(default_factory=lambda: [
         ("United States", "2"),                            # nationwide remote
         ("Boston, Massachusetts, United States", None),    # Boston metro
         ("New York, New York, United States", None),       # NYC metro
@@ -116,7 +115,7 @@ class LinkedInConfig:
 @dataclass
 class HiringCafeConfig:
     seniority_levels: list[str] = field(default_factory=lambda: ["Mid Level", "Senior Level"])
-    company_size_ranges: list[list[Optional[int]]] = field(default_factory=lambda: [
+    company_size_ranges: list[list[int | None]] = field(default_factory=lambda: [
         [51, 200], [201, 500], [501, 1000], [1001, 2000], [2001, 5000],
         [5001, 10000], [10001, None],
     ])
@@ -128,39 +127,28 @@ class HiringCafeConfig:
 
 
 @dataclass
-class AdzunaConfig:
-    country: str = "us"
-    where: str = ""                 # optional location filter, e.g. "Boston"
-    results_per_page: int = 50
-    max_pages: int = 4
-    app_id: str = ""                # from env ADZUNA_APP_ID (never from config.yaml)
-    app_key: str = ""               # from env ADZUNA_APP_KEY (never from config.yaml)
-
-
-@dataclass
 class Config:
     # ---- Global ----------------------------------------------------------
-    sources: list[str] = field(default_factory=lambda: ["linkedin", "hiringcafe", "adzuna"])
+    sources: list[str] = field(default_factory=lambda: ["linkedin", "hiringcafe"])
     search_queries: list[str] = field(default_factory=lambda: ["AI Engineer"])
     title_keywords: list[str] = field(default_factory=lambda: list(_DEFAULT_TITLE_KEYWORDS))
     lookback_days: int = 14
     dedup_retention_days: int = 30
-    db_path: Optional[str] = None           # None → state.db next to the package
+    db_path: str | None = None           # None → state.db next to the package
     max_description_chars: int = 20000
     # ---- HTTP + per-source ----------------------------------------------
     http: HttpConfig = field(default_factory=HttpConfig)
     linkedin: LinkedInConfig = field(default_factory=LinkedInConfig)
     hiringcafe: HiringCafeConfig = field(default_factory=HiringCafeConfig)
-    adzuna: AdzunaConfig = field(default_factory=AdzunaConfig)
 
 
 # ---------------------------------------------------------------------------
 # Loader
 # ---------------------------------------------------------------------------
 
-def _parse_linkedin_locations(raw: list) -> list[tuple[str, Optional[str]]]:
+def _parse_linkedin_locations(raw: list) -> list[tuple[str, str | None]]:
     """Convert config.yaml linkedin.locations entries to (location, f_WT) tuples."""
-    out: list[tuple[str, Optional[str]]] = []
+    out: list[tuple[str, str | None]] = []
     for entry in raw:
         if isinstance(entry, str):
             out.append((entry, None))
@@ -177,9 +165,6 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
     """
     Build a ``Config`` from the YAML file at ``path`` (default: repo-root
     ``config.yaml``), falling back to built-in defaults for anything not set.
-
-    Adzuna credentials are always taken from the environment, regardless of the
-    config file.
     """
     cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
     data: dict[str, Any] = {}
@@ -238,19 +223,5 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         ]
     if hc.get("locations"):  # empty list → keep built-in default
         cfg.hiringcafe.locations = list(hc["locations"])
-
-    # ---- Adzuna ----------------------------------------------------------
-    az = data.get("adzuna") or {}
-    if az.get("country"):
-        cfg.adzuna.country = str(az["country"]).strip().lower()
-    if "where" in az:
-        cfg.adzuna.where = str(az.get("where") or "").strip()
-    if az.get("results_per_page") is not None:
-        cfg.adzuna.results_per_page = int(az["results_per_page"])
-    if az.get("max_pages") is not None:
-        cfg.adzuna.max_pages = int(az["max_pages"])
-    # Secrets: environment only.
-    cfg.adzuna.app_id = os.environ.get("ADZUNA_APP_ID", "").strip()
-    cfg.adzuna.app_key = os.environ.get("ADZUNA_APP_KEY", "").strip()
 
     return cfg
